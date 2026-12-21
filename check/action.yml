@@ -14,9 +14,6 @@ inputs:
   apt-packages:
     description: Space-separated apt packages to install
     default: ''
-  uv-version:
-    description: uv version, latest when empty
-    default: ''
 
 runs:
   using: composite
@@ -56,7 +53,6 @@ runs:
     - name: Set up uv
       uses: astral-sh/setup-uv@v10.3.2
       with:
-        version: ${{ inputs.uv-version }}
         enable-cache: ${{ hashFiles(format('{0}/uv.lock', inputs.working-directory)) != '' }}
         cache-dependency-glob: ${{ inputs.working-directory }}/uv.lock
 

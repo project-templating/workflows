@@ -2,10 +2,6 @@ name: Auto Create PR to Main
 
 on:
   workflow_call:
-    inputs:
-      reviewer:
-        type: string
-        default: lucasfbn
 
 permissions:
   contents: read
@@ -18,21 +14,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Check and Create Pull Request
+      - name: Create the PR unless one is open
         env:
           GH_TOKEN: ${{ github.token }}
-          REVIEWER: ${{ inputs.reviewer }}
         run: |
-          EXISTING_PR=$(gh pr list --head dev --base main --json number --jq ".[0].number")
-
-          if [ -z "$EXISTING_PR" ]; then
-            echo "No open PR found from dev to main. Creating one..."
-            gh pr create \
-              --head dev \
-              --base main \
+          if [ -z "$(gh pr list --head dev --base main --json number --jq '.[0].number')" ]; then
+            gh pr create --head dev --base main --reviewer lucasfbn \
               --title "Automatic PR: dev to main" \
-              --body "This PR was automatically generated because changes were pushed to the dev branch." \
-              --reviewer "$REVIEWER"
-          else
-            echo "A Pull Request from dev to main already exists (PR #$EXISTING_PR). Skipping creation."
+              --body "This PR was automatically generated because changes were pushed to the dev branch."
           fi
