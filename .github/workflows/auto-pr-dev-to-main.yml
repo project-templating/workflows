@@ -15,10 +15,12 @@ jobs:
   create-pull-request:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
       - name: Check and Create Pull Request
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           REVIEWER: ${{ inputs.reviewer }}
         run: |
           EXISTING_PR=$(gh pr list --head dev --base main --json number --jq ".[0].number")
