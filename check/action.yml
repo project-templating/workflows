@@ -1,0 +1,66 @@
+name: Check
+description: Set up the toolchain and run make ci in a project folder.
+
+inputs:
+  working-directory:
+    description: Folder with the Makefile, e.g. backend
+    required: true
+  node-version:
+    description: Set up Node.js with this version and cache npm on the folder's package-lock.json
+    default: ''
+  python-version:
+    description: Set up Python with this version and cache pip on the folder's pyproject.toml
+    default: ''
+  apt-packages:
+    description: Space-separated apt packages to install
+    default: ''
+  uv-version:
+    description: uv version, latest when empty
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch the commit before for the shared checks
+      shell: bash
+      run: |
+        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+          git fetch --no-tags --quiet --deepen=1 origin "$GITHUB_SHA"
+        fi
+
+    - name: Set up Node.js
+      if: inputs.node-version != ''
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+    - name: Set up Python
+      if: inputs.python-version != ''
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: ${{ inputs.working-directory }}/pyproject.toml
+
+    - name: Install system dependencies
+      if: inputs.apt-packages != ''
+      shell: bash
+      env:
+        APT_PACKAGES: ${{ inputs.apt-packages }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends $APT_PACKAGES
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.3.2
+      with:
+        version: ${{ inputs.uv-version }}
+        enable-cache: ${{ hashFiles(format('{0}/uv.lock', inputs.working-directory)) != '' }}
+        cache-dependency-glob: ${{ inputs.working-directory }}/uv.lock
+
+    - name: Run make ci
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: make ci
